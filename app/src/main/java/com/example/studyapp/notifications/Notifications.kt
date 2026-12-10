@@ -18,15 +18,20 @@ import com.example.studyapp.R
 private const val CHANNEL_ID = "study_session_updates"
 private const val CHANNEL_NAME = "Study session reminders"
 private const val REMINDER_PREFIX = "study_session_reminder_"
+private const val REMINDER_MINUTES = 5L
 
 fun reminder(context: Context, session: StudySession) {
-    if (session.isEnded) return
+    val now = System.currentTimeMillis()
+    if (session.isEnded || session.startTime <= now) return
 
     createNotificationChannel(context)
 
-    val delayMillis = (session.startTime - System.currentTimeMillis()).coerceAtLeast(0L)
+    val remainderTime = session.startTime - TimeUnit.MINUTES.toMillis(REMINDER_MINUTES)
+
+    val delayMillis = (remainderTime - now).coerceAtLeast(0L)
     val input = Data.Builder()
         .putString(SessionReminderWorker.KEY_SESSION_ID, session.id)
+        .putLong(SessionReminderWorker.KEY_START_TIME, session.startTime)
         .putString(SessionReminderWorker.KEY_TITLE, session.title)
         .putString(SessionReminderWorker.KEY_COURSE, session.course)
         .putString(SessionReminderWorker.KEY_BUILDING, session.building)
@@ -45,12 +50,25 @@ fun reminder(context: Context, session: StudySession) {
     )
 }
 
+fun cancelReminder(context : Context, sessionId:String){
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(REMINDER_PREFIX + sessionId)
+
+    NotificationManagerCompat.from(context).cancel(notificationId(sessionId))
+}
+
+
 fun showCancel(context: Context, session: StudySession) {
-    WorkManager.getInstance(context.applicationContext)
-        .cancelUniqueWork(REMINDER_PREFIX + session.id)
+   cancelReminder(context, session.id)
 
     createNotificationChannel(context)
-    if (!hasNotificationPermission(context)) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) != PackageManager.PERMISSION_GRANTED
+    ) {
+        return
+    }
 
     val notification = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(com.example.studyapp.R.mipmap.ic_launcher)

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.example.studyapp.data.Buildings
 import com.example.studyapp.data.StudySession
 import com.example.studyapp.map.openMaps
+import com.example.studyapp.notifications.cancelReminder
 import com.example.studyapp.notifications.reminder
 import com.example.studyapp.notifications.showCancel
 import java.util.Calendar
@@ -416,7 +417,9 @@ fun DetailsScreen(sessionId: String, viewModel: MainViewModel, navController: Na
                 Spacer(modifier = Modifier.weight(1f))
 
                 Button(
-                    onClick = { viewModel.leave(session.id) },
+                    onClick = { viewModel.leave(session.id)
+                        cancelReminder(context, session.id)
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Leave")

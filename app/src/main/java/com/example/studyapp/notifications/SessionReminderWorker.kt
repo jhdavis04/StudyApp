@@ -13,6 +13,10 @@ class SessionReminderWorker(
 
     override fun doWork(): Result {
         val sessionId = inputData.getString(KEY_SESSION_ID) ?: return Result.failure()
+
+        val startTime = inputData.getLong(KEY_START_TIME, 0L)
+        if (isStopped || System.currentTimeMillis() >= startTime) return Result.success()
+
         val title = inputData.getString(KEY_TITLE) ?: "Study session"
         val course = inputData.getString(KEY_COURSE).orEmpty()
         val building = inputData.getString(KEY_BUILDING).orEmpty()
@@ -33,17 +37,18 @@ class SessionReminderWorker(
             CHANNEL_ID_FOR_WORKER
         )
             .setSmallIcon(com.example.studyapp.R.mipmap.ic_launcher)
-            .setContentTitle("Your study session is starting")
+            .setContentTitle("Your study session is starting soon")
             .setContentText(if (details.isBlank()) title else "$title • $details")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    listOf(title, details).filter { it.isNotBlank() }.joinToString("\\n")
+                    listOf(title, details).filter { it.isNotBlank() }.joinToString("\n")
                 )
             )
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()
 
+        if (isStopped || System.currentTimeMillis()>= startTime) return Result.success()
         NotificationManagerCompat.from(applicationContext)
             .notify(notificationId(sessionId), notification)
         return Result.success()
@@ -51,6 +56,7 @@ class SessionReminderWorker(
 
     companion object {
         const val KEY_SESSION_ID = "session_id"
+        const val KEY_START_TIME = "session_start_time"
         const val KEY_TITLE = "session_title"
         const val KEY_COURSE = "session_course"
         const val KEY_BUILDING = "session_building"
