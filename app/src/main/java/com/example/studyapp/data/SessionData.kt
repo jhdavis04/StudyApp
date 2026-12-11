@@ -15,7 +15,11 @@ class SessionRepositoryImpl : SessionRepository{
     private val sessions = mutableListOf<StudySession>()
 
     override fun getSessions(): List<StudySession>{
-        return sessions
+        val currentTime = System.currentTimeMillis()
+
+        return sessions.filter {
+            !it.isEnded && it.endTime > currentTime
+        }
     }
 
     override fun createSession(session: StudySession){
@@ -42,10 +46,6 @@ class SessionRepositoryImpl : SessionRepository{
     }
 
     override fun endSession(sessionId: String){
-        for (session in sessions){
-            if (session.id == sessionId){
-                sessions.remove(session)
-            }
-        }
+        sessions.find { it.id == sessionId }?.isEnded = true
     }
 }
