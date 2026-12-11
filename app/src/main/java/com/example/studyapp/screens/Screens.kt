@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import com.example.studyapp.notifications.reminder
 import com.example.studyapp.notifications.showCancel
 import java.util.Calendar
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -62,9 +64,11 @@ fun LoginScreen(viewModel: MainViewModel, navController: NavController){
     var password by remember {mutableStateOf("")}
     var isRegister by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)}
+    var working by remember {mutableStateOf(false)}   // true while the password is being hashed/checked
+    val scope = rememberCoroutineScope()
 
     val canSubmit = email.isNotBlank() && password.isNotBlank() &&
-            (!isRegister || name.isNotBlank())
+            (!isRegister || name.isNotBlank()) && !working
 
     Column(modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.Center,
@@ -116,18 +120,21 @@ fun LoginScreen(viewModel: MainViewModel, navController: NavController){
         Button(
             onClick = {
                 val cleanEmail = email.trim().lowercase()
-                val pass = if (isRegister)
-                    viewModel.register(name.trim(), cleanEmail, password)
-                else
-                    viewModel.emailLogin(cleanEmail, password)
+                working = true
+                scope.launch {
+                    val pass = if (isRegister)
+                        viewModel.register(name.trim(), cleanEmail, password)
+                    else
+                        viewModel.emailLogin(cleanEmail, password)
 
-                if (pass) {
-                    navController.navigate("home") {
-                        popUpTo("login") { inclusive = true }
+                    if (pass) {
+                        navController.navigate("home") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    } else {
+                        error = if (isRegister) "That email is already registered"
+                        else "Wrong email or password"
                     }
-                } else {
-                    error = if (isRegister) "That email is already registered"
-                    else "Wrong email or password"
                 }
             },
             enabled = canSubmit,

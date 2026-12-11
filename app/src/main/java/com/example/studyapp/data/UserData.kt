@@ -1,21 +1,25 @@
 package com.example.studyapp.data
 
+import com.example.studyapp.security.PasswordHasher
+import java.util.concurrent.ConcurrentHashMap
+
 interface UserRepository {
     fun createAccount(account: User): Boolean
     fun logIn(email: String, password: String): User?
 }
 
 class UserRepositoryImpl : UserRepository{
-    private val users = mutableMapOf<String, User>()
+    // Concurrent map because hashing/verifying runs on a background thread
+    private val users = ConcurrentHashMap<String, User>()
 
     override fun createAccount(account: User): Boolean{
-        if (users.containsKey(account.email)) return false
-        users[account.email] = account
-        return true
+        // putIfAbsent returns null only if the email wasn't taken (atomic check-and-insert)
+        return users.putIfAbsent(account.email, account) == null
     }
 
+    // Slow on purpose (password hashing): call from a background thread
     override fun logIn(email: String, password: String): User? {
-        val user = users[email]
-        return if (user != null && user.password == password) user else null
+        val user = users[email] ?: return null
+        return if (PasswordHasher.verify(password, user.passwordHash)) user else null
     }
 }
