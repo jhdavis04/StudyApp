@@ -12,5 +12,5 @@ data class StudySession(
     val maxStudents: Int,
     val hostName: String,
     var memberNames: MutableList<String>,
-    val isEnded: Boolean = false
+    var isEnded: Boolean = false
 )
